@@ -99,17 +99,46 @@
   [\]]
 }
 
-#let tableau(body) = {
+#let tableau(body, nom: none, jury: none) = {
+  let local_margin = 14pt
+
   set page(
     flipped: true,
-    margin: 12pt,
+    margin: (
+      left: 3*local_margin,
+      right: 2*local_margin,
+      top: 2*local_margin,
+      bottom: 2*local_margin,
+      ),
     columns: 2,
-    background: line(length: 100%, angle: 90deg),
+
+    // background: line(length: 100%, angle: 90deg),
+    background: table(
+      columns: (local_margin, 50%-2*local_margin, 50%-2*local_margin),
+      rotate(-90deg, reflow: true, text(9pt)[
+        Page : #context{
+          let i = counter(page).get().first()
+          let n = counter(page).final().first() - 1
+          [#i / #n]
+        }
+      ]),
+      table.cell(rowspan: 4,box(height: 100%-2*local_margin)),
+      table.cell(rowspan: 4,""),
+      rotate(-90deg, reflow: true, text(9pt)[
+        Jury : #{if (jury == none) {$emptyset$} else {jury}}
+      ]),
+      rotate(-90deg, reflow: true, text(9pt)[
+        Sujet : #context{document.title}
+      ]),
+      rotate(-90deg, reflow: true, text(9pt)[
+        Nom : #{if (nom == none) {$emptyset$} else {nom}}
+      ]),
+    )
   )
 
   set par(
     leading: 0.6em,
-    spacing: 0.6em,
+    spacing: 0.7em,
     justify: true,
     hanging-indent: 0em,
   )
@@ -122,7 +151,7 @@
 
   set text(
     font: "New Computer Modern",
-    size: 14pt,
+    size: 15pt,
     number-width: "proportional",
     hyphenate: true,
   )
@@ -149,6 +178,7 @@
 
   let bold-size = 0.85em
   show strong: set text(bold-size)
+  show strong: it => highlight(fill: yellow.lighten(50%), it)
 
   show link: it => underline(stroke: black, it)
 
@@ -301,13 +331,13 @@
 
     let page-count = 3
     let column-per-page = page.columns
-    let column-width = (page-width - 2 * page.margin) / column-per-page
-    let column-height = page-height - 2 * page.margin
+    let column-width = (page-width - 2 * page.margin.left) / column-per-page
+    let column-height = page-height - 2 * page.margin.right
     let column-count = page-count * column-per-page
 
     // Get the index of the column a location is in.
     let column-index(pos) = {
-      let column-in-page = calc.floor((pos.x - page.margin) / column-width)
+      let column-in-page = calc.floor((pos.x - page.margin.left) / column-width)
       column-per-page * (pos.page - 1) + column-in-page
     }
 
