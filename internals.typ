@@ -57,20 +57,16 @@
 }
 
 #let dev(c) = color-box(c)
-#let warning(c) = color-box(c,
-  color: orange,
-  title: emoji.warning
-)
+#let warning(c) = color-box(c, color: orange, title: emoji.warning)
 
 #let item(type, summary: auto, body, numbering: "1") = {
   figure(
     placement: none,
-    caption:
-      if summary == auto {
-        metadata(auto)
-      } else {
-        summary
-      },
+    caption: if summary == auto {
+      metadata(auto)
+    } else {
+      summary
+    },
     kind: item-kind,
     supplement: type,
     numbering: numbering,
@@ -82,7 +78,7 @@
   if key == <NAN> {
     gray
   } else {
-    import "@preview/jumble:0.0.1" : sha1
+    import "@preview/jumble:0.0.1": sha1
     let hash = array(sha1(str(key)))
     let value = hash.at(0).bit-lshift(8).bit-or(hash.at(1)).bit-lshift(8).bit-or(hash.at(2)) / (1.bit-lshift(8 * 3) - 1)
     color.hsv(360deg * value, 80%, 80%, 100%)
@@ -99,17 +95,67 @@
   [\]]
 }
 
-#let tableau(body) = {
+#let tableau(body, nom: none, sujet: none, jury: none, concours: false, text_size: none) = {
+  let current-sizes = if concours {
+    (
+      small_margin: 14pt,
+      x_margin: 42pt,
+      y_margin: 28pt,
+      text_size: 15pt,
+    )
+  } else {
+    (
+      small_margin: 0pt,
+      x_margin: 12pt,
+      y_margin: 12.2pt,
+      text_size: 14pt,
+    )
+  }
+
+  let local_margin = current-sizes.small_margin
+
   set page(
     flipped: true,
-    margin: 12pt,
+    margin: (
+      x: current-sizes.x_margin,
+      y: current-sizes.y_margin,
+    ),
     columns: 2,
-    background: line(length: 100%, angle: 90deg),
+
+    background: if concours {
+      grid(
+        columns: (local_margin, local_margin, 1fr, 1fr, local_margin, local_margin),
+        stroke: (x, y) => if (x > 0 and y > 0 and x < 4 and y < 5) { black + 1pt },
+        grid.cell(x: 1, y: 1, inset: 3pt, rotate(-90deg, reflow: true, text(9pt)[
+          Page : #context {
+            let i = counter(page).get().first()
+            let n = counter(page).final().first()
+            let pages = if (n > 3) { 3 } else { n }
+            if i <= pages { [#i / #pages] } else { [annexe] }
+          }
+        ])),
+        grid.cell(x: 1, y: 2, inset: 3pt, rotate(-90deg, reflow: true, text(9pt)[
+          Jury : #{ if (jury == none) { $emptyset$ } else { jury } }
+        ])),
+        grid.cell(x: 1, y: 3, inset: 3pt, rotate(-90deg, reflow: true, text(9pt)[
+          Sujet : #{
+            if sujet != none { sujet } else {
+              context { if document.title == none { $emptyset$ } else { document.title } }
+            }
+          }
+        ])),
+        grid.cell(x: 1, y: 4, inset: 3pt, rotate(-90deg, reflow: true, text(9pt)[
+          Nom : #{ if (nom == none) { $emptyset$ } else { nom } }
+        ])),
+        grid.cell(x: 2, y: 1, rowspan: 4, box(height: 100% - 2 * local_margin)),
+        grid.cell(x: 3, y: 1, rowspan: 4, []),
+      )
+    } else { line(length: 100%, angle: 90deg) },
   )
 
   set par(
     leading: 0.6em,
-    spacing: 0.6em,
+    spacing: if concours { 0.7em } else { 0.6em },
     justify: true,
     hanging-indent: 0em,
   )
@@ -122,7 +168,7 @@
 
   set text(
     font: "New Computer Modern",
-    size: 14pt,
+    size: if text_size != none { text_size } else { current-sizes.text_size },
     number-width: "proportional",
     hyphenate: true,
   )
@@ -149,6 +195,7 @@
 
   let bold-size = 0.85em
   show strong: set text(bold-size)
+  show strong: it => highlight(fill: yellow.lighten(50%), it)
 
   show link: it => underline(stroke: black, it)
 
@@ -250,7 +297,7 @@
     }
   }
 
-  show cite : it => format-citation(it.key, supplement: it.supplement)
+  show cite: it => format-citation(it.key, supplement: it.supplement)
 
   body
 }
@@ -301,13 +348,13 @@
 
     let page-count = 3
     let column-per-page = page.columns
-    let column-width = (page-width - 2 * page.margin) / column-per-page
-    let column-height = page-height - 2 * page.margin
+    let column-width = (page-width - 2 * page.margin.left) / column-per-page
+    let column-height = page-height - 2 * page.margin.left
     let column-count = page-count * column-per-page
 
     // Get the index of the column a location is in.
     let column-index(pos) = {
-      let column-in-page = calc.floor((pos.x - page.margin) / column-width)
+      let column-in-page = calc.floor((pos.x - page.margin.left) / column-width)
       column-per-page * (pos.page - 1) + column-in-page
     }
 
@@ -345,8 +392,7 @@
     }
 
     // Elements to display, in visual order for each column.
-    let columns = column-elements
-      .map(column => column.sorted(key: it => it.location().position().y))
+    let columns = column-elements.map(column => column.sorted(key: it => it.location().position().y))
 
     // Citation backgrounds to display, in visual order for each column.
     let elements = columns.flatten()
@@ -385,9 +431,7 @@
 
     // The heading number to display, if any, for each column.
     let background-numbers = columns.map(column => {
-      let hd = column
-        .filter(it => it.func() == heading and it.level == 1)
-        .first(default: none)
+      let hd = column.filter(it => it.func() == heading and it.level == 1).first(default: none)
       if hd != none {
         let number = counter(heading).at(hd.location()).first()
         numbering("I", number)
@@ -423,7 +467,7 @@
           } else {
             0pt
           }
-        })
+        }),
     )
 
     grid(
@@ -443,49 +487,48 @@
           )
 
           // Generate miniature versions of titles, headings and items.
-          let miniatures = column
-            .map(it => (
-              it.location().position().y,
-              if it.func() == title {
-                show: block.with(inset: (bottom: 0.1em))
-                show: underline
-                set text(size: 1.1em)
-                if it.body == auto {
-                  document.title
-                } else {
-                  it.body
-                }
-              } else if it.func() == heading {
-                show: underline
-                set text(size: 1.1em, fill: colors.h1) if it.level == 1
-                set text(size: 0.9em, fill: colors.h2) if it.level == 2
-                if it.numbering != none {
-                  numbering(it.numbering, ..counter(heading).at(it.location()))
-                  [ ]
-                }
-                it.body
+          let miniatures = column.map(it => (
+            it.location().position().y,
+            if it.func() == title {
+              show: block.with(inset: (bottom: 0.1em))
+              show: underline
+              set text(size: 1.1em)
+              if it.body == auto {
+                document.title
               } else {
-                assert.eq(it.func(), figure)
-                assert.eq(it.kind, item-kind)
-                grid(
-                  columns: 2,
-                  gutter: margin + spacing,
-                  item-number(it, width: item-number-width),
-                  {
-                    text(fill: colors.item, abbreviate(it.caption.supplement))
-                    [ ]
-                    if it.caption.body.func() == metadata and it.caption.body.value == auto {
-                      let topic = query(within(selector.or(emph, strong), it)).first(default: none)
-                      if topic != none {
-                        topic.body
-                      }
-                    } else {
-                      it.caption.body
+                it.body
+              }
+            } else if it.func() == heading {
+              show: underline
+              set text(size: 1.1em, fill: colors.h1) if it.level == 1
+              set text(size: 0.9em, fill: colors.h2) if it.level == 2
+              if it.numbering != none {
+                numbering(it.numbering, ..counter(heading).at(it.location()))
+                [ ]
+              }
+              it.body
+            } else {
+              assert.eq(it.func(), figure)
+              assert.eq(it.kind, item-kind)
+              grid(
+                columns: 2,
+                gutter: margin + spacing,
+                item-number(it, width: item-number-width),
+                {
+                  text(fill: colors.item, abbreviate(it.caption.supplement))
+                  [ ]
+                  if it.caption.body.func() == metadata and it.caption.body.value == auto {
+                    let topic = query(within(selector.or(emph, strong), it)).first(default: none)
+                    if topic != none {
+                      topic.body
                     }
+                  } else {
+                    it.caption.body
                   }
-                )
-              },
-            ))
+                },
+              )
+            },
+          ))
 
           // Display the content of a recap grid cell.
           layout(available => {
@@ -494,9 +537,9 @@
             }
 
             // The sum of the heights of the remaining miniatures to place.
-            let pending-height = miniatures
-              .map(((_, miniature)) => miniature-height(miniature))
-              .sum(default: 0pt) - min-spacing / 2
+            let pending-height = (
+              miniatures.map(((_, miniature)) => miniature-height(miniature)).sum(default: 0pt) - min-spacing / 2
+            )
             // The position of the bottom edge of the previous miniature.
             let previous-end-y = min-spacing / 2
             let y-positions = (none,) * column.len()
