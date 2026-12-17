@@ -106,8 +106,8 @@
   } else {
     (
       small_margin: 0pt,
-      x_margin: 13pt,
-      y_margin: 12pt,
+      x_margin: 12pt,
+      y_margin: 12.2pt,
       text_size: 14pt,
     )
   }
