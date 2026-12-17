@@ -1,7 +1,11 @@
 #import "../lib.typ": dev, item, recap, tableau
 
 #set document(title: [De la décidabilité aux classes P et NP])
-#show: tableau
+#show: tableau.with(
+  jury: [David PICARDIE],
+  nom: [Timothée MENEUX et Édouard AUBERT],
+  concours: true
+)
 
 // CODLY
 #import "@preview/codly:1.3.0": *

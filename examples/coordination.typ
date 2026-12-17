@@ -1,7 +1,7 @@
-#import "../lib.typ" : tableau, dev, recap, item
+#import "../lib.typ": dev, item, recap, tableau
 
 #set document(title: [Management and Coordination of Multiple Execution Threads @MOS])
-#show : tableau
+#show: tableau
 
 // CODLY
 #import "@preview/codly:1.3.0": *
@@ -9,7 +9,7 @@
 #show: codly-init.with()
 
 #codly(languages: codly-languages)
-#codly(number-format: none,   )
+#codly(number-format: none)
 
 
 #set text(lang: "en")
@@ -75,12 +75,10 @@
   _Thread stack_ is not shared and so is allocated separately for each new thread created by a process.
 ]
 
-#grid(columns : (45%, 50%), column-gutter: 1em,
-  stack(dir:ttb, spacing: 0.6em,
-    thread_definition,
-    thread_stack,
-  ),
-  three_thread_ex
+#grid(
+  columns: (45%, 50%),
+  column-gutter: 1em,
+  stack(dir: ttb, spacing: 0.6em, thread_definition, thread_stack), three_thread_ex,
 )
 
 #item("Implementation")[
@@ -97,26 +95,22 @@
 ]
 
 #let hybrid_implem_remark = item("Remark")[
-   _Hybrid implementations_ exist and potentially offer the best of both worlds. They are usually not used because of their complexity.
+  _Hybrid implementations_ exist and potentially offer the best of both worlds. They are usually not used because of their complexity.
 ]
 
 #let user_kernel_image = align(center, image("user_kernel_thread.png", width: 110%))
 
-#grid(columns: (45%, 1fr), column-gutter: 1em,
-stack(dir: ttb, spacing: 1em,
-  hybrid_implem_remark,
-  kernel_space_thread,
-),
-stack(dir: ttb, spacing: 0.5em,
-  user_kernel_image,
-  user_space_thread,
-)
+#grid(
+  columns: (45%, 1fr),
+  column-gutter: 1em,
+  stack(dir: ttb, spacing: 1em, hybrid_implem_remark, kernel_space_thread),
+  stack(dir: ttb, spacing: 0.5em, user_kernel_image, user_space_thread),
 )
 
 #dev[
-#item("Thread")[
-  @COR3[27.3] *Multithreaded Merge Sort.* Divide and conquer algorithm are typically algorithm that can be multithreaded. Each recursive call can be a new thread but this is a pretty naïve approach.
-]
+  #item("Thread")[
+    @COR3[27.3] *Multithreaded Merge Sort.* Divide and conquer algorithm are typically algorithm that can be multithreaded. Each recursive call can be a new thread but this is a pretty naïve approach.
+  ]
 ]
 
 = Synchronisation @MOS[2.4]
@@ -132,18 +126,18 @@ stack(dir: ttb, spacing: 0.5em,
 
 #item("Example")[
   *Counter example.* This example never crash but does not output always the same result. The expected behavior is for the program to return `20 000`.
-```C
-int cpt = 0;
-void* incr(void*) {
-  for (int i = 0; i < 10 000; i++) cpt ++;
-}
-int main() { pthread_t thread0, thread1;
-  pthread_create(&thread0, NULL, incr, NULL);
-  pthread_create(&thread1, NULL, incr, NULL);
-  pthread_join(thread0, NULL); pthread_join(thread1, NULL);
-  return cpt;
-}
-```
+  ```C
+  int cpt = 0;
+  void* incr(void*) {
+    for (int i = 0; i < 10 000; i++) cpt ++;
+  }
+  int main() { pthread_t thread0, thread1;
+    pthread_create(&thread0, NULL, incr, NULL);
+    pthread_create(&thread1, NULL, incr, NULL);
+    pthread_join(thread0, NULL); pthread_join(thread1, NULL);
+    return cpt;
+  }
+  ```
 ]
 
 #item("Definition")[
@@ -158,20 +152,20 @@ int main() { pthread_t thread0, thread1;
 
 #item("Algorithm")[
   _Peterson's algorithm_ achieves mutual exclusion.
-```C
-#define N 2
-int turn;
-int interested[N];
-void enter_region(int process) {
-  int other;           // number other process
-  other = 1 - process; // show that you are interested
-  turn = process;      // set flag
-  while (turn == process && interested[other] == true)
-    processing(); // critical section
-  interested[process] = false;
-}
+  ```C
+  #define N 2
+  int turn;
+  int interested[N];
+  void enter_region(int process) {
+    int other;           // number other process
+    other = 1 - process; // show that you are interested
+    turn = process;      // set flag
+    while (turn == process && interested[other] == true)
+      processing(); // critical section
+    interested[process] = false;
+  }
 
-```
+  ```
 ]
 
 #item("Property")[
@@ -200,9 +194,9 @@ void enter_region(int process) {
 
 #item("Example")[
   For mutual exclusion we usually initialize semaphores to 0 :
-```C
-s0, s1 = sema(0), sema(0)
-```
+  ```C
+  s0, s1 = sema(0), sema(0)
+  ```
 ]
 
 #item("Remark")[
@@ -231,19 +225,20 @@ s0, s1 = sema(0), sema(0)
 
 
 #item("Example")[
-*Example of a deadlock.*
-#grid(columns: (50%, 50%),
-```C
-P(s0)
-P(s1) // possibly blocked
-...   // critical section
-```,
-```C
-P(s1)
-P(s0) // possibly blocked
-...  // critical section
-```
-)
+  *Example of a deadlock.*
+  #grid(
+    columns: (50%, 50%),
+    ```C
+    P(s0)
+    P(s1) // possibly blocked
+    ...   // critical section
+    ```,
+    ```C
+    P(s1)
+    P(s0) // possibly blocked
+    ...  // critical section
+    ```,
+  )
 ]
 
 #item("Theorem")[
@@ -261,16 +256,17 @@ P(s0) // possibly blocked
 #item("Definition")[
   @SEMA *Meeting between Threads.*
   Sometimes we want to make sure that two threads pass some point together in the code.
-#grid(columns : (1fr, 1fr),
-```C
-V(s0)
-P(s1) // has to wait V(s1)
-```,
-```C
-V(s1)
-P(s0) // has to wait V(s0)
-```
-)
+  #grid(
+    columns: (1fr, 1fr),
+    ```C
+    V(s0)
+    P(s1) // has to wait V(s1)
+    ```,
+    ```C
+    V(s1)
+    P(s0) // has to wait V(s0)
+    ```,
+  )
 ]
 
 #item("Remark")[
@@ -280,28 +276,29 @@ P(s0) // has to wait V(s0)
 #item("Definition")[
   @SEMA *Producer-consumer.*
   We suppose that all semaphores are initialized to 0.
-#grid(columns : (1fr, 1fr),
-[
-#align(center)[Producer]
-```C
-event = waitForEvent()
-P(mutex)
-  buffer.add(event)
-V(items) // nb element buffer
-V(mutex)
-```
-],
-[
-#align(center)[Consumer]
-```C
-P(items)
-P(mutex)
-  event = buffer.get()
-V(mutex)
-event.process()
-```
-],
-)
+  #grid(
+    columns: (1fr, 1fr),
+    [
+      #align(center)[Producer]
+      ```C
+      event = waitForEvent()
+      P(mutex)
+        buffer.add(event)
+      V(items) // nb element buffer
+      V(mutex)
+      ```
+    ],
+    [
+      #align(center)[Consumer]
+      ```C
+      P(items)
+      P(mutex)
+        event = buffer.get()
+      V(mutex)
+      event.process()
+      ```
+    ],
+  )
 ]
 
 #item("Remark")[
