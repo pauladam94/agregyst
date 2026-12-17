@@ -33,7 +33,7 @@ This template has two modes "default" and "concours" (which looks like the exam'
 ![Third page.](examples/coordination-3.png)
 ![Fourth page: The left column contains a summary of the lesson. The right column contains additional information and a bibliography.](examples/coordination-4.png)
 
-### In "concours" mode
+### In "concours" mode (with less informations)
 
 ![First page: Compact text in two-column format on a horizontal page, including headings, definitions, examples and other items.](examples/coordination_concours-1.png)
 ![Second page.](examples/coordination_concours-2.png)
